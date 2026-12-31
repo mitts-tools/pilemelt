@@ -207,6 +207,9 @@ function nextStep(){ var m = mins(); for (var i = 0; i < m.length; i++) if (!sta
 function pct(){ var n = mins().length, d = 0; for (var i = 0; i < n; i++) if (state.done[i]) d++; return Math.round(d / n * 100); }
 function pileName(){ return plan.name || t('defName'); }
 
+// The sample name follows the language; a name the person typed is kept.
+var SAMPLE = {en:'The Chair', ja:'いつもの椅子'};
+function isSample(n){ return n === SAMPLE.en || n === SAMPLE.ja; }
 function setLang(l){
   LANG = l === 'ja' ? 'ja' : 'en';
   try{ localStorage.setItem('pilemelt_lang', LANG); }catch(e){}
@@ -215,6 +218,8 @@ function setLang(l){
   $('lang-ja').className = LANG === 'ja' ? 'on' : '';
   document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent = t(el.getAttribute('data-i18n')); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el){ el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
+  if (isSample(state.name)){ state.name = SAMPLE[LANG]; $('name').value = state.name; }
+  if (plan && isSample(plan.name)) plan.name = SAMPLE[LANG];
   if (plan) render();
 }
 function renderSeg(){
@@ -319,7 +324,7 @@ $('prompt').onclick = function(){
 load();
 var saved = null; try{ saved = localStorage.getItem('pilemelt_lang'); }catch(e){}
 setLang(saved || ((navigator.language || 'en').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en'));
-if (state.name === null) state.name = LANG === 'ja' ? 'いつもの椅子' : 'The Chair';
+if (state.name === null) state.name = SAMPLE[LANG];
 $('name').value = state.name;
 renderSeg();
 if (plan) render(); else makePlan();
