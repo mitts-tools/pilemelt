@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilemelt — one first move for your doom pile</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;background:#eef6f3;color:#12332f;line-height:1.4;-webkit-text-size-adjust:100%}
+button{font-family:inherit;color:inherit}
+.wrap{max-width:440px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.3px}
+.logo span{color:#d9532c}
+.lang{display:flex;border:1.5px solid #12332f;border-radius:999px;overflow:hidden;flex-shrink:0}
+.lang button{border:0;background:transparent;padding:7px 10px;font-size:13px;font-weight:700;cursor:pointer}
+.lang button.on{background:#12332f;color:#fff}
+.hero{margin:12px 0 4px;font-size:15px;font-weight:600}
+h2{font-size:14px;margin:12px 0 6px;color:#44655f}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1.5px solid #c3d9d3;background:#fff;border-radius:12px;min-height:46px;font-size:13.5px;font-weight:700;cursor:pointer;padding:4px}
+.seg button.on{background:#12332f;color:#fff;border-color:#12332f}
+input{width:100%;height:48px;border:1.5px solid #c3d9d3;border-radius:12px;padding:0 12px;font-size:16px;font-family:inherit;color:#12332f;background:#fff}
+.go{width:100%;margin-top:14px;height:56px;border:0;border-radius:16px;background:#c9451f;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+.card{margin-top:14px;background:#12332f;color:#fff;border-radius:22px;padding:16px;scroll-margin-top:8px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.top>div:first-child{min-width:0}
+.nm{font-size:14px;font-weight:700;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pct{font-size:27px;white-space:nowrap;font-weight:900;line-height:1.1;color:#ffb48f}
+.pile{width:112px;flex-shrink:0}
+.prow{display:flex;justify-content:center;gap:3px;margin-top:3px}
+.blk{width:19px;height:11px;border-radius:3px;background:#ff8a5c;transition:opacity .4s,transform .4s}
+.prow:nth-child(even) .blk{background:#ffd08a}
+.blk.gone{opacity:.12;transform:scaleY(.3)}
+.first{margin-top:12px;background:#fff;color:#12332f;border-radius:14px;padding:12px}
+.first small{display:block;font-size:12px;font-weight:700;color:#b33b18}
+.first b{display:block;font-size:19px;line-height:1.3;margin-top:2px}
+.steps{margin-top:8px}
+.step{display:flex;width:100%;align-items:center;gap:10px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.14);color:#fff;text-align:left;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer}
+.step:last-child{border-bottom:0}
+.step i{width:22px;height:22px;border:2px solid #ffb48f;border-radius:7px;flex-shrink:0;font-style:normal;font-weight:900;font-size:14px;line-height:18px;text-align:center}
+.step span{flex:1}
+.step em{font-style:normal;font-size:12px;opacity:.8;white-space:nowrap}
+.step.done span{text-decoration:line-through;opacity:.6}
+.step.done i{background:#ffb48f;color:#12332f}
+.say{margin-top:8px;font-size:13px;color:#ffd9c7}
+.foot{margin-top:8px;font-size:11px;opacity:.7}
+.timer{width:100%;margin-top:10px;height:54px;border:0;border-radius:14px;background:#c9451f;color:#fff;font-size:17px;font-weight:800;cursor:pointer;font-variant-numeric:tabular-nums}
+.timer.run{background:#1f6f63}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.actions button,.actions a{min-height:48px;border-radius:12px;border:1.5px solid #12332f;background:#fff;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#12332f;text-align:center;padding:4px 6px}
+.actions .x{grid-column:1/3;background:#12332f;color:#fff}
+.toast{font-size:13px;color:#1f6f63;text-align:center;min-height:1.4em;margin-top:6px}
+.pro{margin-top:10px;border:2px dashed #c9451f;border-radius:16px;padding:14px;background:#fff}
+.pro b{display:block;font-size:16px;margin-bottom:4px}
+.pro p{font-size:13px;color:#44655f}
+.pro a{display:inline-block;margin-top:10px;background:#c9451f;color:#fff;text-decoration:none;font-weight:800;padding:11px 14px;border-radius:12px;font-size:14px}
+.note{margin-top:14px;font-size:11px;color:#44655f}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ff8a5c;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.blk{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Pile<span>melt</span></div>
+    <div class="lang"><button id="lang-en" onclick="setLang('en')">English</button><button id="lang-ja" onclick="setLang('ja')">日本語</button></div>
+  </header>
+  <div class="hero" data-i18n="hero"></div>
+
+  <h2 data-i18n="q1"></h2>
+  <div class="seg" data-group="spot">
+    <button data-v="chair" data-i18n="spot_chair"></button><button data-v="floor" data-i18n="spot_floor"></button><button data-v="desk" data-i18n="spot_desk"></button>
+    <button data-v="kitchen" data-i18n="spot_kitchen"></button><button data-v="bed" data-i18n="spot_bed"></button><button data-v="box" data-i18n="spot_box"></button>
+  </div>
+  <h2 data-i18n="q2"></h2>
+  <div class="seg" data-group="energy">
+    <button data-v="low" data-i18n="en_low"></button><button data-v="ok" data-i18n="en_ok"></button><button data-v="high" data-i18n="en_high"></button>
+  </div>
+  <h2 data-i18n="q3"></h2>
+  <div class="seg" data-group="time">
+    <button data-v="2" data-i18n="t2"></button><button data-v="5" data-i18n="t5"></button><button data-v="15" data-i18n="t15"></button>
+  </div>
+  <h2><label for="name" data-i18n="q4"></label></h2>
+  <input id="name" type="text" maxlength="40" data-i18n-placeholder="namePh">
+
+  <button class="go" id="go" data-i18n="go"></button>
+
+  <div class="card" id="card">
+    <div class="top">
+      <div><div class="nm" id="rName"></div><div class="pct" id="rPct"></div></div>
+      <div class="pile" id="pile" aria-hidden="true"></div>
+    </div>
+    <div class="first"><small id="rLabel"></small><b id="rFirst"></b></div>
+    <div class="steps" id="steps"></div>
+    <div class="say" id="rSay"></div>
+    <div class="foot">pilemelt</div>
+  </div>
+  <button class="timer" id="timer"></button>
+  <div class="actions">
+    <button id="copy" data-i18n="copy"></button>
+    <button id="prompt" data-i18n="prompt"></button>
+    <a id="share" class="x" target="_blank" rel="noopener" data-i18n="share"></a>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="pro">
+    <b data-i18n="proTitle"></b>
+    <p data-i18n="proBody"></p>
+    <a href="【有料版URL】" target="_blank" rel="noopener" data-i18n="proBtn"></a>
+  </div>
+  <p class="note" data-i18n="note"></p>
+</div>
+
+<script type="application/json" id="i18n">
+{"en":{
+"hero":"Frozen in front of a doom pile? Three taps give you one small first move, so you don't have to choose where to start.",
+"q1":"Where is the pile?","q2":"How much energy do you have?","q3":"How long can you give it?","q4":"Name your pile (optional)","namePh":"e.g. The Chair",
+"spot_chair":"🪑 Chair","spot_floor":"🧦 Floor","spot_desk":"🖥️ Desk","spot_kitchen":"🍽️ Kitchen","spot_bed":"🛏️ Bed","spot_box":"📦 Box or bag",
+"en_low":"🪫 Barely any","en_ok":"🙂 Some","en_high":"⚡ Plenty",
+"t2":"2 min","t5":"5 min","t15":"15 min",
+"go":"Show my first move",
+"pct":"{p}% melted","defName":"My doom pile",
+"lblFirst":"Your first move","lblNext":"Your next move","lblDone":"That's the whole plan",
+"doneMsg":"You're done. Anything left can wait.",
+"min":"{m} min",
+"say_low":"Do only the first move if that's all you have. It counts.",
+"say_ok":"Ignore everything that isn't on this list.",
+"say_high":"Stay in this one spot, even if another mess calls you.",
+"say_done":"You didn't just move it this time.",
+"timerStart":"Start {m} min timer","timerRun":"{t} left · tap to stop","timerEnd":"Time's up. Tick it off or stop here.","timerNone":"Start again",
+"copy":"Copy my plan","prompt":"Copy prompt for AI","share":"Share on X",
+"copied":"Copied!","copyFail":"Couldn't copy. Please try again in your browser.",
+"shareText":"My doom pile \"{n}\" is {p}% melted 🫠 Pilemelt picked the first move for me:",
+"aiPrompt":"I'm stuck in front of a pile of clutter and can't decide where to start.\nPlace: {spot}\nEnergy: {energy}\nTime: {time}\nWhat's in the pile: [write a few things you can see]\n\nGive me ONE tiny physical action at a time. Wait until I reply \"done\" before giving the next one. Keep each action under 2 minutes, stay in this one spot, and don't ask me to buy anything. If I'm not sure about an item, tell me to put it in a \"decide later\" bag. Be kind, don't judge, and stop when my time is up.",
+"chair_1":"Pick up just the top item. Hang it up or put it in the laundry.","chair_2":"Put everything that needs washing in the laundry.","chair_3":"Hang or fold 3 clean things. Messy folding is fine.","chair_4":"Move anything that isn't clothing into one bag.","chair_5":"Put the rest in one basket and clear the seat.",
+"floor_1":"Pick up 5 pieces of trash you can reach.","floor_2":"Push all the clothes into one heap.","floor_3":"Clear a path from the door to the bed.","floor_4":"Put 5 things back where they live.","floor_5":"Put everything else in one bag to sort another day.",
+"desk_1":"Throw away 3 things that are clearly trash.","desk_2":"Take all the cups and plates off the desk.","desk_3":"Stack every piece of paper into one pile.","desk_4":"Pull out any paper with a deadline and put it on top.","desk_5":"Put the loose small things in one box.",
+"kitchen_1":"Throw away 5 wrappers or empty packages.","kitchen_2":"Put all the cups together by the sink.","kitchen_3":"Put away any food that belongs in the fridge.","kitchen_4":"Wash or load 5 things.","kitchen_5":"Clear and wipe one small patch of counter.",
+"bed_1":"Clear just the space where your head goes.","bed_2":"Throw away any trash on the bed.","bed_3":"Put all the clothes in one basket or bag.","bed_4":"Take cups and plates out of the room.","bed_5":"Put 5 other things back, then pull up the blanket.",
+"box_1":"Take out 3 things. Put the rest out of sight.","box_2":"Throw away anything broken, empty or expired.","box_3":"Pull out bills, keys, cards and anything important.","box_4":"Put 3 things back where they live.","box_5":"Label what's left with today's date and close it.",
+"proTitle":"Pilemelt Pro — $4","proBody":"20 spots, your own custom steps, a record of the days you showed up, printable move cards and 10 AI prompts.","proBtn":"Get Pro",
+"note":"General tidying ideas for reference only, not medical advice. What you enter is saved only in this browser. Your pile's name is included if you copy or share."
+},"ja":{
+"hero":"散らかりの山の前で固まる悩みを、3回のタップで「最初の小さな一手」が1つ決まることで解決。どこから始めるか選ばなくて大丈夫。",
+"q1":"山はどこにある？","q2":"いまの気力は？","q3":"何分ならできる？","q4":"山に名前をつける（任意）","namePh":"例：いつもの椅子",
+"spot_chair":"🪑 椅子","spot_floor":"🧦 床","spot_desk":"🖥️ 机","spot_kitchen":"🍽️ 台所","spot_bed":"🛏️ ベッド","spot_box":"📦 箱・袋",
+"en_low":"🪫 ほぼない","en_ok":"🙂 少しある","en_high":"⚡ 十分ある",
+"t2":"2分","t5":"5分","t15":"15分",
+"go":"最初の一手を見る",
+"pct":"{p}% 溶けた","defName":"うちの山",
+"lblFirst":"最初の一手","lblNext":"次の一手","lblDone":"これで全部です",
+"doneMsg":"おしまい。残りは今日でなくて大丈夫。",
+"min":"{m}分",
+"say_low":"最初の一手だけで終わっても大丈夫。それも前進です。",
+"say_ok":"ここに書いていないものは、今は見なくて大丈夫。",
+"say_high":"ほかの散らかりが気になっても、この場所だけ。",
+"say_done":"今回は、移動しただけじゃない。",
+"timerStart":"{m}分タイマーを始める","timerRun":"残り {t}・タップで止める","timerEnd":"時間です。チェックするか、ここで終わりにしよう。","timerNone":"もう一度やる",
+"copy":"手順をコピー","prompt":"AIに貼る指示文をコピー","share":"Xでシェア",
+"copied":"コピーしました！","copyFail":"コピーできませんでした。ブラウザでもう一度お試しください。",
+"shareText":"散らかりの山「{n}」が{p}%溶けた🫠 最初の一手はPilemeltが決めてくれた。",
+"aiPrompt":"散らかりの山の前で、どこから手をつけるか決められず固まっています。\n場所：{spot}\n気力：{energy}\n時間：{time}\n山の中身：[見えているものをいくつか書く]\n\n体を動かす小さな作業を、1回に1つだけ教えてください。私が「できた」と返すまで、次の作業は出さないでください。どの作業も2分以内、この場所だけで、買い物が必要なことは言わないでください。迷うものは「あとで決める袋」に入れるよう伝えてください。責めずにやさしく案内し、時間が来たら終わりにしてください。",
+"chair_1":"一番上の1つだけ取り、掛けるか洗濯かごに入れる。","chair_2":"洗う服を全部、洗濯かごに入れる。","chair_3":"きれいな服を3枚、掛けるかたたむ。雑でOK。","chair_4":"服以外のものを、1つの袋に入れる。","chair_5":"残りを1つのかごに入れ、座る所を空ける。",
+"floor_1":"手の届くゴミを5つ拾う。","floor_2":"服を全部、1か所に寄せる。","floor_3":"ドアからベッドまでの通り道を空ける。","floor_4":"5つだけ、元の場所に戻す。","floor_5":"残りは1つの袋に入れ、別の日に分ける。",
+"desk_1":"明らかなゴミを3つ捨てる。","desk_2":"コップと皿を、全部机からどける。","desk_3":"紙を全部、1つに重ねる。","desk_4":"期限のある紙を抜き出して、一番上に置く。","desk_5":"散らばった小物を、1つの箱に入れる。",
+"kitchen_1":"包み紙や空の容器を5つ捨てる。","kitchen_2":"コップを全部、流しのそばに集める。","kitchen_3":"冷蔵庫に入れる食品をしまう。","kitchen_4":"食器を5つだけ洗う（食洗機に入れてもOK）。","kitchen_5":"台の上を少しだけ空けて、拭く。",
+"bed_1":"頭を置く所だけ空ける。","bed_2":"ベッドの上のゴミを捨てる。","bed_3":"服を全部、1つのかごか袋に入れる。","bed_4":"コップと皿を部屋の外に出す。","bed_5":"ほかのものを5つ戻して、布団を整える。",
+"box_1":"3つだけ取り出し、残りは見えない所に置く。","box_2":"壊れたもの・空のもの・期限切れを捨てる。","box_3":"請求書・鍵・カードなど大事なものを抜き出す。","box_4":"3つだけ、元の場所に戻す。","box_5":"残りに今日の日付を書いて、ふたを閉じる。",
+"proTitle":"Pilemelt Pro — $4","proBody":"20か所の手順、自分の手順の追加、取り組んだ日の記録、印刷できる片付けカード、AIに貼る指示文10種。","proBtn":"Proを見る",
+"note":"片付けの参考情報で、医療的な助言ではありません。入力内容はこのブラウザの中だけに保存されます。コピーやシェアをすると、山の名前も文面に入ります。"
+}}
+</script>
+<script>
+var DICT = JSON.parse(document.getElementById('i18n').textContent);
+var LANG = 'en';
+var OPT = {spot:['chair','floor','desk','kitchen','bed','box'], energy:['low','ok','high'], time:['2','5','15']};
+// minutes per step; each list adds up to the chosen time
+var MINS = {
+  low:{'2':[2], '5':[2,3], '15':[4,5,6]},
+  ok:{'2':[2], '5':[1,2,2], '15':[3,4,4,4]},
+  high:{'2':[1,1], '5':[1,1,1,2], '15':[2,3,3,4,3]}
+};
+var state = {spot:'chair', energy:'low', time:'5', name:null, done:[]};
+var plan = null, tick = null, endAt = 0, ended = false;
+
+function $(id){ return document.getElementById(id); }
+function t(k){ var d = DICT[LANG] || DICT.en; return d[k] != null ? d[k] : (DICT.en[k] || k); }
+function tk(p, k){ return t(p + k); } // dynamic keys
+function fmt(s, o){ return s.replace(/\{(\w+)\}/g, function(m, k){ return o[k] != null ? o[k] : m; }); }
+function cut(s){ return Array.from(String(s)).slice(0, 40).join(''); }
+function save(){ try{ localStorage.setItem('pilemelt', JSON.stringify({state:state, plan:plan})); }catch(e){} }
+function valid(o){ return o && OPT.spot.indexOf(o.spot) >= 0 && OPT.energy.indexOf(o.energy) >= 0 && OPT.time.indexOf(o.time) >= 0; }
+function load(){
+  try{
+    var v = JSON.parse(localStorage.getItem('pilemelt') || 'null');
+    if (v && valid(v.state)){
+      state.spot = v.state.spot; state.energy = v.state.energy; state.time = v.state.time;
+      if (typeof v.state.name === 'string') state.name = cut(v.state.name);
+      if (Array.isArray(v.state.done)) state.done = v.state.done;
+      if (valid(v.plan)) plan = {spot:v.plan.spot, energy:v.plan.energy, time:v.plan.time, name:cut(v.plan.name || '')};
+    }
+  }catch(e){}
+}
+function mins(){ return MINS[plan.energy][plan.time]; }
+function nextStep(){ var m = mins(); for (var i = 0; i < m.length; i++) if (!state.done[i]) return i; return -1; }
+function pct(){ var n = mins().length, d = 0; for (var i = 0; i < n; i++) if (state.done[i]) d++; return Math.round(d / n * 100); }
+function pileName(){ return plan.name || t('defName'); }
+
+function setLang(l){
+  LANG = l === 'ja' ? 'ja' : 'en';
+  try{ localStorage.setItem('pilemelt_lang', LANG); }catch(e){}
+  document.documentElement.lang = LANG;
+  $('lang-en').className = LANG === 'en' ? 'on' : '';
+  $('lang-ja').className = LANG === 'ja' ? 'on' : '';
+  document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent = t(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el){ el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
+  if (plan) render();
+}
+function renderSeg(){
+  document.querySelectorAll('.seg').forEach(function(g){
+    var k = g.getAttribute('data-group');
+    g.querySelectorAll('button').forEach(function(b){
+      var on = b.getAttribute('data-v') === state[k];
+      b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+}
+function makePlan(){
+  plan = {spot:state.spot, energy:state.energy, time:state.time, name:cut($('name').value.trim())};
+  state.done = []; stopTimer(); save(); render();
+}
+function render(){
+  var m = mins(), p = pct(), nx = nextStep();
+  $('rName').textContent = pileName();
+  $('rPct').textContent = fmt(t('pct'), {p:p});
+  // 15 blocks, melting from the top
+  var pile = $('pile'), gone = Math.round(15 * p / 100), n = 0;
+  pile.innerHTML = '';
+  for (var r = 1; r <= 5; r++){
+    var row = document.createElement('div'); row.className = 'prow';
+    for (var c = 0; c < r; c++){
+      var b = document.createElement('span'); b.className = 'blk' + (n < gone ? ' gone' : ''); n++;
+      row.appendChild(b);
+    }
+    pile.appendChild(row);
+  }
+  $('rLabel').textContent = nx < 0 ? t('lblDone') : nx === 0 ? t('lblFirst') : t('lblNext');
+  $('rFirst').textContent = nx < 0 ? t('doneMsg') : tk(plan.spot + '_', nx + 1);
+  var box = $('steps'); box.innerHTML = '';
+  m.forEach(function(mm, i){
+    var s = document.createElement('button'), ic = document.createElement('i'), tx = document.createElement('span'), em = document.createElement('em');
+    s.className = 'step' + (state.done[i] ? ' done' : '');
+    s.setAttribute('aria-pressed', state.done[i] ? 'true' : 'false');
+    ic.textContent = state.done[i] ? '✓' : '';
+    tx.textContent = tk(plan.spot + '_', i + 1);
+    em.textContent = fmt(t('min'), {m:mm});
+    s.appendChild(ic); s.appendChild(tx); s.appendChild(em);
+    s.onclick = function(){ state.done[i] = !state.done[i]; stopTimer(); save(); render(); };
+    box.appendChild(s);
+  });
+  $('rSay').textContent = nx < 0 ? t('say_done') : tk('say_', plan.energy);
+  $('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(fmt(t('shareText'), {n:pileName(), p:p}) + ' ' + location.href);
+  renderTimer();
+}
+
+function stopTimer(){ if (tick) clearInterval(tick); tick = null; ended = false; }
+function renderTimer(){
+  var b = $('timer'), nx = nextStep();
+  b.className = 'timer' + (tick ? ' run' : '');
+  if (tick){
+    var s = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    b.textContent = fmt(t('timerRun'), {t:Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2)});
+  } else if (nx < 0) b.textContent = t('timerNone');
+  else if (ended) b.textContent = t('timerEnd');
+  else b.textContent = fmt(t('timerStart'), {m:mins()[nx]});
+}
+$('timer').onclick = function(){
+  if (tick){ stopTimer(); renderTimer(); return; }
+  var nx = nextStep();
+  if (nx < 0){ state.done = []; save(); render(); return; }
+  if (ended){ ended = false; renderTimer(); return; }
+  endAt = Date.now() + mins()[nx] * 60000;
+  tick = setInterval(function(){
+    if (Date.now() >= endAt){ stopTimer(); ended = true; }
+    renderTimer();
+  }, 250);
+  renderTimer();
+};
+
+function copyText(s){
+  function done(ok){ $('toast').textContent = t(ok ? 'copied' : 'copyFail'); setTimeout(function(){ $('toast').textContent = ''; }, 2200); }
+  try{
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(function(){ done(true); }, function(){ done(fallback(s)); });
+    else done(fallback(s));
+  }catch(e){ done(fallback(s)); }
+}
+function fallback(s){
+  try{ var ta = document.createElement('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); document.body.removeChild(ta); return ok; }catch(e){ return false; }
+}
+
+document.querySelectorAll('.seg').forEach(function(g){
+  var k = g.getAttribute('data-group');
+  g.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ state[k] = b.getAttribute('data-v'); save(); renderSeg(); }; });
+});
+$('name').addEventListener('input', function(){ state.name = this.value; save(); });
+$('name').addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.isComposing) $('go').click(); });
+$('go').onclick = function(){ makePlan(); $('card').scrollIntoView({behavior:'smooth', block:'start'}); };
+$('copy').onclick = function(){
+  var lines = ['Pilemelt: ' + pileName() + ' (' + fmt(t('pct'), {p:pct()}) + ')'];
+  mins().forEach(function(mm, i){ lines.push((state.done[i] ? '[x] ' : '[ ] ') + tk(plan.spot + '_', i + 1) + ' (' + fmt(t('min'), {m:mm}) + ')'); });
+  lines.push(location.href);
+  copyText(lines.join('\n'));
+};
+$('prompt').onclick = function(){
+  copyText(fmt(t('aiPrompt'), {spot:tk('spot_', plan.spot), energy:tk('en_', plan.energy), time:tk('t', plan.time)}));
+};
+
+load();
+var saved = null; try{ saved = localStorage.getItem('pilemelt_lang'); }catch(e){}
+setLang(saved || ((navigator.language || 'en').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en'));
+if (state.name === null) state.name = LANG === 'ja' ? 'いつもの椅子' : 'The Chair';
+$('name').value = state.name;
+renderSeg();
+if (plan) render(); else makePlan();
+var proA = document.querySelector('.pro a'); if (proA.getAttribute('href').charAt(0) === '【') proA.parentNode.style.display = 'none';
+</script>
+</body>
+</html>
